@@ -1,1 +1,38 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeghLabs Notes</title><style>body{font-family:system-ui,Arial,sans-serif;background:#0b1e4b;color:#fff;margin:0;padding:20px}.wrap{max-width:720px;margin:auto}input,textarea,button{width:100%;padding:13px;margin:7px 0;border-radius:12px;border:0;font-size:16px;box-sizing:border-box}button{background:#0ea5b7;color:#fff;font-weight:700;cursor:pointer}.note{background:#fff;color:#111;border-radius:16px;padding:16px;margin:12px 0}.note b{font-size:18px}.row{display:flex;gap:8px}.row button{width:auto;padding:8px 14px}</style></head><body><div class="wrap"><h1>MeghLabs Notes</h1><input id="search" placeholder="Search notes..." oninput="render()"><input id="title" placeholder="Title"><textarea id="body" rows="4" placeholder="Write your note..."></textarea><button onclick="add()">Add Note</button><div id="list"></div></div><script>let notes=JSON.parse(localStorage.getItem('meghlabs-notes')||'[]');function save(){localStorage.setItem('meghlabs-notes',JSON.stringify(notes))}function add(){const t=document.getElementById('title').value.trim(),b=document.getElementById('body').value.trim();if(!t&&!b)return;notes.unshift({t:t||'Untitled',b,pin:false});document.getElementById('title').value='';document.getElementById('body').value='';save();render()}function del(i){notes.splice(i,1);save();render()}function pin(i){notes[i].pin=!notes[i].pin;save();render()}function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}function render(){const q=document.getElementById('search').value.toLowerCase();const sorted=[...notes].sort((a,b)=>b.pin-a.pin);document.getElementById('list').innerHTML=sorted.map(n=>{const i=notes.indexOf(n);if(q&&!(n.t+n.b).toLowerCase().includes(q))return'';return`<div class="note"><b>${n.pin?'📌 ':''}${esc(n.t)}</b><p>${esc(n.b)}</p><div class="row"><button onclick="pin(${i})">${n.pin?'Unpin':'Pin'}</button><button onclick="del(${i})" style="background:#dc2626">Delete</button></div></div>`}).join('')}render()</script></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeghLabs Notes</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;background:#0b1e4b;color:#fff;margin:0;padding:20px}body.light{background:#eef2ff;color:#111}
+.wrap{max-width:720px;margin:auto}input,textarea,button{width:100%;padding:13px;margin:7px 0;border-radius:12px;border:0;font-size:16px}
+button{background:#0ea5b7;color:#fff;font-weight:700;cursor:pointer}.note{background:#fff;color:#111;border-radius:16px;padding:16px;margin:12px 0;white-space:pre-wrap;word-break:break-word}
+body.light .note{box-shadow:0 2px 10px #0002}.note b{font-size:18px}.meta{color:#666;font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}.row button{width:auto;padding:8px 14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.top button{width:auto}.empty{text-align:center;opacity:.8;padding:30px 10px}
+</style></head><body><div class="wrap">
+<div class="top"><h1>☁ MeghLabs Notes</h1><button onclick="theme()">🌙 / ☀️</button></div>
+<p id="count" class="meta" style="color:#cbd5e1"></p>
+<input id="search" placeholder="Search notes..." oninput="render()">
+<input id="title" placeholder="Title"><textarea id="body" rows="4" placeholder="Write your note..."></textarea>
+<button id="addBtn" onclick="add()">Add Note</button>
+<div class="row"><button onclick="exportNotes()">⬇ Export</button><button onclick="document.getElementById('file').click()">⬆ Import</button></div>
+<input id="file" type="file" accept=".json,.txt" style="display:none" onchange="importNotes(event)">
+<div id="list"></div></div><script>
+let notes=[];try{notes=JSON.parse(localStorage.getItem('meghlabs-notes')||'[]')}catch(e){notes=[]}
+let editId=null;
+if(localStorage.getItem('meghlabs-notes-theme')==='light')document.body.classList.add('light');
+function save(){localStorage.setItem('meghlabs-notes',JSON.stringify(notes))}
+function theme(){document.body.classList.toggle('light');localStorage.setItem('meghlabs-notes-theme',document.body.classList.contains('light')?'light':'dark')}
+function add(){const t=document.getElementById('title').value.trim(),b=document.getElementById('body').value.trim();if(!t&&!b)return;
+ if(editId!==null){const n=notes.find(x=>x.id===editId);if(n){n.t=t||'Untitled';n.b=b;n.updated=Date.now()}editId=null;document.getElementById('addBtn').textContent='Add Note'}
+ else notes.unshift({id:Date.now(),t:t||'Untitled',b,pin:false,created:Date.now(),updated:Date.now()});
+ document.getElementById('title').value='';document.getElementById('body').value='';save();render()}
+function del(id){if(!confirm('Delete this note?'))return;notes=notes.filter(n=>n.id!==id);save();render()}
+function pin(id){const n=notes.find(x=>x.id===id);if(n)n.pin=!n.pin;save();render()}
+function edit(id){const n=notes.find(x=>x.id===id);if(!n)return;editId=id;document.getElementById('title').value=n.t;document.getElementById('body').value=n.b;document.getElementById('addBtn').textContent='Save Changes';window.scrollTo({top:0,behavior:'smooth'})}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function exportNotes(){const blob=new Blob([JSON.stringify(notes,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='meghlabs-notes.json';a.click();URL.revokeObjectURL(a.href)}
+function importNotes(e){const f=e.target.files[0];if(!f)return;f.text().then(txt=>{try{const data=JSON.parse(txt);if(!Array.isArray(data))throw 0;
+ data.forEach(n=>{if(n&&(n.t||n.b))notes.unshift({id:Date.now()+Math.random(),t:String(n.t||'Untitled'),b:String(n.b||''),pin:!!n.pin,created:n.created||Date.now(),updated:Date.now()})});
+ }catch(err){notes.unshift({id:Date.now(),t:f.name,b:txt,pin:false,created:Date.now(),updated:Date.now()})}save();render()});e.target.value=''}
+function render(){const q=document.getElementById('search').value.toLowerCase();
+ document.getElementById('count').textContent=notes.length+' note(s) saved on this device';
+ const sorted=[...notes].sort((a,b)=>(b.pin-a.pin)||((b.updated||0)-(a.updated||0)));
+ const shown=sorted.filter(n=>!q||(n.t+' '+n.b).toLowerCase().includes(q));
+ document.getElementById('list').innerHTML=shown.length?shown.map(n=>`<div class="note"><b>${n.pin?'📌 ':''}${esc(n.t)}</b><div class="meta">${n.updated?new Date(n.updated).toLocaleString():''}</div><p>${esc(n.b)}</p><div class="row"><button onclick="edit(${n.id})">Edit</button><button onclick="pin(${n.id})">${n.pin?'Unpin':'Pin'}</button><button onclick="del(${n.id})" style="background:#dc2626">Delete</button></div></div>`).join(''):'<div class="empty">No notes yet. Write your first note above.</div>'}
+render()</script></body></html>
